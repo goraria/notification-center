@@ -1,0 +1,36 @@
+@gorth/notify
+notification-center
+├── notification
+│   ├── create
+│   ├── deliver
+│   ├── read
+│   ├── unread
+│   ├── archive
+│   └── history
+│
+├── channel
+│   ├── in-app
+│   ├── email
+│   ├── push
+│   ├── web-push
+│   └── sms
+│
+├── preference
+│   ├── user-setting
+│   ├── app-setting
+│   ├── channel-setting
+│   ├── mute
+│   └── unsubscribe
+│
+├── template
+│   ├── template
+│   ├── localization
+│   ├── variable
+│   └── rendering
+│
+└── delivery
+    ├── queue
+    ├── scheduling
+    ├── batching
+    ├── retry
+    └── delivery-status
