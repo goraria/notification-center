@@ -21,7 +21,8 @@ export default defineConfig({
   alias: { "@": import.meta.dirname },
   devServer: { port: Number(port) || 5052, hostname: "0.0.0.0" },
   experimental: { tasks: true },
-  scheduledTasks: {"* * * * *":"background:recover"},
+  // Vercel Hobby supports daily cron schedules.
+  scheduledTasks: { "0 0 * * *": "background:recover" },
   vercel: {
     entryFormat: "web",
     functions: { runtime: "nodejs24.x", maxDuration: 300 },
