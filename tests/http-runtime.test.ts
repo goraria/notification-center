@@ -166,6 +166,12 @@ it("shares quota between middleware instances and fails closed on store errors",
   expect(responses.filter(r => r.status === 200)).toHaveLength(100);
   expect(responses.filter(r => r.status === 429)).toHaveLength(1);
   const unavailable = app({ maxBodySize: 64, store: { increment: async () => { throw new Error("private cause"); } } });
+  unavailable.get("/", () => Response.json({ status: "ok" }));
+  unavailable.get("/health", () => Response.json({ status: "ok" }));
+  for (const path of ["/", "/health"]) {
+    expect((await unavailable.request(path)).status).toBe(200);
+    expect((await unavailable.request(path, { method: "HEAD" })).status).toBe(200);
+  }
   let called = false;
   unavailable.get("/item", () => { called = true; return "unsafe"; });
   const failure = await unavailable.request("/item");
