@@ -3,7 +3,7 @@ import { database } from "@/database"
 import { notificationEndpointsTable } from "@/database/schema"
 import { ServiceError } from "@/lib/errors"
 import { authUrl } from "@/utils/environment"
-import { type AuthContext } from "@/types/auth"
+import { type AuthContext } from "@/utils/interface"
 import { type RegisterEndpointInput } from "@/schemas/endpoints"
 
 /** Reuse SSO's verified email ownership rather than accepting a browser flag. */

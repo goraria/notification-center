@@ -1,3 +1,7 @@
+import type { Context } from "hono";
+import type { User as DatabaseUser } from "@/database/schema";
+import type { Application } from "@/utils/constant";
+
 export const OrganizationShortly = {
   id: true,
   name: true,
@@ -1840,3 +1844,22 @@ export interface CartItemOption {
 }
 
 export type ServiceAccess = "read" | "write";
+
+export interface AuthContext {
+  application: Application;
+  clientId: string;
+  scopes: string[];
+  sessionId: string | null;
+  user: DatabaseUser;
+}
+
+export interface Session {
+  auth: AuthContext;
+  eventApplication: Application;
+}
+
+export interface Binding {
+  Variables: Partial<Session>
+}
+
+export type Event = Context<Binding>;

@@ -7,7 +7,7 @@ import type {
   CreateNotificationInput,
   ListNotificationsInput,
 } from "@/schemas/notifications";
-import type { AuthContext } from "@/types/auth";
+import type { AuthContext } from "@/utils/interface";
 
 export async function rawListNotifications(
   input: ListNotificationsInput,

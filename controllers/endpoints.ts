@@ -1,4 +1,4 @@
-import type { ApiContext } from "@/types/auth";
+import type { Event } from "@/utils/interface";
 import { getQueryValues, readRequestBody } from "@/utils/request";
 import {
   endpointIdQuerySchema,
@@ -11,7 +11,7 @@ import {
 } from "@/models/notification-endpoints";
 
 import { rawVerifyEmailEndpoint as verifyEmailEndpointServices } from "@/models/notification-endpoints";
-export async function actVerifyEmailEndpoint(context: ApiContext) {
+export async function actVerifyEmailEndpoint(context: Event) {
   const { id } = endpointIdQuerySchema.parse(getQueryValues(context.req.raw));
   return context.json(
     await verifyEmailEndpointServices(
@@ -22,12 +22,12 @@ export async function actVerifyEmailEndpoint(context: ApiContext) {
     { headers: { "content-type": "application/json; charset=UTF-8" } },
   );
 }
-export async function actListEndpoints(context: ApiContext) {
+export async function actListEndpoints(context: Event) {
   return context.json(await listEndpointsServices(context.get("auth")!), {
     headers: { "content-type": "application/json; charset=UTF-8" },
   });
 }
-export async function actRegisterEndpoint(context: ApiContext) {
+export async function actRegisterEndpoint(context: Event) {
   const input = registerEndpointSchema.parse(await readRequestBody(context.req));
   return context.json(
     await registerEndpointServices(input, context.get("auth")!),
@@ -37,7 +37,7 @@ export async function actRegisterEndpoint(context: ApiContext) {
     },
   );
 }
-export async function actDeleteEndpoint(context: ApiContext) {
+export async function actDeleteEndpoint(context: Event) {
   const { id } = endpointIdQuerySchema.parse(getQueryValues(context.req.raw));
   await deleteEndpointServices(id, context.get("auth")!);
   return new Response(null, { status: 204 });

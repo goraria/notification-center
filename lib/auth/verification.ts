@@ -14,7 +14,7 @@ import {
   applicationNamespaces as applications,
   notificationReadScopes,
   notificationWriteScopes,
-} from "@/lib/constants";
+} from "@/utils/constant";
 import { nodeEnv, authUrl } from "@/utils/environment";
 import type { ServiceAccess } from "@/utils/interface";
 export async function serviceTokenConfiguration() {

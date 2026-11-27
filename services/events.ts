@@ -1,11 +1,11 @@
 import { pool } from "@/database";
 import { ServiceError } from "@/lib/errors";
-import type { GorthApplication } from "@/lib/constants";
+import type { Application } from "@/utils/constant";
 import type { PublishEventInput } from "@/schemas/events";
 
 export async function rawPublishEvent(
   input: PublishEventInput,
-  application: GorthApplication,
+  application: Application,
 ) {
   const client = await pool.connect();
   try {

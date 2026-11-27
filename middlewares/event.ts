@@ -1,6 +1,6 @@
-import type { ApiEnv } from "@/types/auth";
+import type { Binding, Event } from "@/utils/interface";
 import type { MiddlewareHandler } from "hono";
-import type { ApiContext } from "@/types/auth";
+
 import { HTTPError } from "nitro/h3";
 import { requireServiceMachineBinding } from "@/utils/sso-directory";
 import {
@@ -11,11 +11,11 @@ import {
   serviceAuthFailure,
   serviceTokenConfiguration,
 } from "@/lib/auth/verification";
-import { applicationNamespaces } from "@/lib/constants";
+import { applicationNamespaces } from "@/utils/constant";
 
 /** SSO's administrative machine-scope ceiling authorizes publishers. */
-export function requireEventPublisher(): MiddlewareHandler<ApiEnv> {
-  return async (context: ApiContext, next) => {
+export function requireEventPublisher(): MiddlewareHandler<Binding> {
+  return async (context: Event, next) => {
     try {
       const config = await serviceTokenConfiguration();
       if (

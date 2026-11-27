@@ -1,9 +1,9 @@
 import { readRequestBody } from "@/utils/request";
-import type { ApiContext } from "@/types/auth";
+import type { Event } from "@/utils/interface";
 import { publishEventSchema } from "@/schemas/events";
 import { rawPublishEvent as publishEventServices } from "@/services/events";
 
-export async function actPublishEvent(context: ApiContext) {
+export async function actPublishEvent(context: Event) {
   return context.json(
     await publishEventServices(
       publishEventSchema.parse(await readRequestBody(context.req)),

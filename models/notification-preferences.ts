@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { database } from "@/database";
 import { notificationPreferencesTable } from "@/database/schema";
 import type { UpsertPreferenceInput } from "@/schemas/preferences";
-import type { AuthContext } from "@/types/auth";
+import type { AuthContext } from "@/utils/interface";
 
 export function rawListPreferences(auth: AuthContext) {
   return database
