@@ -1,8 +1,13 @@
-import { QueueClient } from "@vercel/queue"
-const queue = new QueueClient({ telemetry: { isEnabled: false } })
-export async function enqueueBackgroundJob(kind: "drain" = "drain") {
-  await queue.send("notify-jobs", { kind })
-}
+import { createBackgroundQueue } from "@/modules/principle/queue";
+
+export const {
+  enqueueBackgroundJob,
+  processBackgroundJob,
+  plugin: backgroundQueuePlugin,
+} = createBackgroundQueue("notify-jobs", {
+  drain: drainBackgroundJobs,
+});
+
 async function drainBackgroundJobs() {
   const { rawDeliverNextNotification: deliverNextNotification } = await import("@/models/notification-deliveries")
   for (let batch = 0; batch < 10; batch++) {
@@ -12,9 +17,4 @@ async function drainBackgroundJobs() {
     if (!result.processed) return
   }
   await enqueueBackgroundJob()
-}
-export async function processBackgroundJob(message: unknown) {
-  const kind = message && typeof message === "object" ? (message as { kind?: unknown }).kind : undefined
-  if (kind !== "drain") throw new Error("Invalid background job")
-  await drainBackgroundJobs()
 }

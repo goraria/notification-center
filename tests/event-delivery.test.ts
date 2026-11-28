@@ -6,7 +6,7 @@ const state = vi.hoisted(() => ({
   release: vi.fn(),
   send: vi.fn(),
 }));
-vi.mock("@/utils/sso-directory", () => ({
+vi.mock("@/modules/structure/sso-directory", () => ({
   requireServiceMachineBinding: async (_service: string, _audience: string, clientId: string) => {
     if (clientId !== "notify-video-server") throw new Error("unlinked machine fixture");
   },

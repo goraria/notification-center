@@ -1,4 +1,5 @@
 [
+  "GET /.well-known/oauth-protected-resource",
   "DELETE /notification",
   "DELETE /notification/endpoint",
   "DELETE /notification/preference",

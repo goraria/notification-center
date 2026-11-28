@@ -1,5 +1,5 @@
 import type { Event } from "@/utils/interface";
-import { getQueryValues } from "@/utils/request";
+import { getQueryValues } from "@/modules/principle/request";
 import { paginationSchema, uuidSchema } from "@/schemas/common";
 import {
   rawListDeliveriesManagement as listDeliveriesServices,
