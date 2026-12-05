@@ -6,20 +6,17 @@ const state = vi.hoisted(() => ({
   release: vi.fn(),
   send: vi.fn(),
 }));
-vi.mock("@/modules/structure/sso-directory", () => ({
-  requireServiceMachineBinding: async (_service: string, _audience: string, clientId: string) => {
-    if (clientId !== "notify-video-server") throw new Error("unlinked machine fixture");
+vi.mock("@/lib/auth/platform-application", () => ({
+  getPlatformClient: async (clientId: string) => {
+    if (clientId === "commerce-machine") {
+      return { application: null, machineEnabled: true, userEnabled: false };
+    }
+    if (clientId === "notify-video-server") {
+      return { application: "video", machineEnabled: true, userEnabled: true };
+    }
+    return undefined;
   },
-  getServiceOrigin: async (key: string) => {
-    const origins: Record<string, string> = {"notify":"https://notify.example"};
-    if (!origins[key]) throw new Error("Unregistered fixture service");
-    return origins[key];
-  },
-  getApplicationOrigin: async (key: string) => {
-    const origins: Record<string, string> = {"notify":"https://notify.example"};
-    if (!origins[key]) throw new Error("Unregistered fixture application");
-    return origins[key];
-  },
+  getPlatformServiceOrigin: async () => "https://notify.example",
 }));
 vi.mock("@/utils/environment", () => ({
   oauthClientBindings: undefined,
@@ -31,12 +28,31 @@ vi.mock("better-auth/oauth2", async (original) => ({
   ...(await original<typeof import("better-auth/oauth2")>()),
   verifyAccessTokenRequest: state.verify,
 }));
-vi.mock("@/database", () => ({
+vi.mock("@/database", async () => {
+  const { drizzle } = await import("drizzle-orm/node-postgres");
+  const database = drizzle.mock();
+  database._.session.prepareQuery = (query) => ({
+    execute: async () => (await state.query(query.sql, query.params)).rows,
+  }) as ReturnType<typeof database._.session.prepareQuery>;
+  database.transaction = async (run) => {
+    await state.query("BEGIN");
+    try {
+      const value = await run(database as never);
+      await state.query("COMMIT");
+      return value;
+    } catch (error) {
+      await state.query("ROLLBACK");
+      throw error;
+    }
+  };
+  return {
+    database,
   pool: {
     query: state.query,
     connect: async () => ({ query: state.query, release: state.release }),
   },
-}));
+  };
+});
 vi.mock("@/lib/delivery", () => ({ sendDelivery: state.send }));
 import { requireEventPublisher } from "@/middlewares/event";
 import { rawPublishEvent } from "@/services/events";
@@ -45,7 +61,7 @@ import { publishEventSchema } from "@/schemas/events";
 
 const claims = () => ({
   sub: "notify-video-server",
-  client_id: "notify-video-server",
+  azp: "notify-video-server",
   scope: "video:notification:publish",
   iat: Math.floor(Date.now() / 1000),
   exp: Math.floor(Date.now() / 1000) + 600,
@@ -80,13 +96,13 @@ it("permits only the registered confidential client and binds its application", 
   });
 });
 it.each([
-  { ...claims(), client_id: "gorth-video-streaming-platform" },
+  { ...claims(), azp: "gorth-video-streaming-platform" },
   { ...claims(), sub: "user-subject", sid: "user-session" },
   {
     ...claims(),
     scope: "chat:notification:publish video:notification:publish",
   },
-  { ...claims(), client_id: "toString" },
+  { ...claims(), azp: "toString" },
 ])(
   "rejects public/user/wrong-app grants before touching delivery data",
   async (value) => {
@@ -139,10 +155,10 @@ it("does not send a revoked, expired, disabled or missing endpoint", async () =>
       rows: [
         {
           id: "delivery",
-          notification_id: "notification",
-          endpoint_id: "endpoint",
+          notificationId: "notification",
+          endpointId: "endpoint",
           channel: "email",
-          attempt_count: 1,
+          attemptCount: 1,
         },
       ],
     })
@@ -162,18 +178,18 @@ it("records sanitized failure and schedules retry without retaining provider sec
       rows: [
         {
           id: "delivery",
-          notification_id: "notification",
-          endpoint_id: "endpoint",
+          notificationId: "notification",
+          endpointId: "endpoint",
           channel: "email",
-          attempt_count: 2,
+          attemptCount: 2,
         },
       ],
     })
     .mockResolvedValueOnce({
       rows: [
         {
-          is_enabled: true,
-          is_verified: true,
+          isEnabled: true,
+          isVerified: true,
           address: "user@example.test",
           title: "Hello",
         },
@@ -184,7 +200,8 @@ it("records sanitized failure and schedules retry without retaining provider sec
     status: "retry_or_failed",
   });
   expect(JSON.stringify(state.query.mock.calls)).not.toContain("password");
-  expect(state.query.mock.calls.at(-1)![0]).toContain("attempt_count=$2");
+  expect(state.query.mock.calls.at(-1)![0]).toMatch(/"attempt_count" = \$\d+/);
+  expect(state.query.mock.calls.at(-1)![1]).toContain(2);
 });
 
 it("keeps in-app mute policy separate from external channel delivery", async () => {
@@ -276,15 +293,17 @@ it("allows a trusted event publisher to provision only the recipient notificatio
   expect(provision[0]).not.toMatch(/UPDATE|session|password/i);
 });
 
-it("binds the application to SSO's machine scope rather than a copied client-ID map", async () => {
+it("uses the signed application scope for machine-only integrations", async () => {
   state.verify.mockResolvedValue({
     ...claims(),
-    scope: "task:notification:publish",
+    sub: "commerce-machine",
+    azp: "commerce-machine",
+    scope: "marketplace:notification:publish",
   });
   const result = await app().request("/event", {
     method: "POST",
     headers: { Authorization: "Bearer machine" },
   });
   expect(result.status).toBe(200);
-  expect(await result.json()).toEqual({ application: "task" });
+  expect(await result.json()).toEqual({ application: "marketplace" });
 });

@@ -5,20 +5,17 @@ import {
   exportJWK,
   SignJWT,
 } from "@gorth-com/principle/cores/jose";
-vi.mock("@/modules/structure/sso-directory", () => ({
-  requireServiceMachineBinding: async (_service: string, _audience: string, clientId: string) => {
-    if (clientId !== "video-index-server") throw new Error("unlinked machine fixture");
+vi.mock("@/lib/auth/platform-application", () => ({
+  getPlatformClient: async (clientId: string) => {
+    if (clientId === "commerce-machine") {
+      return { application: null, machineEnabled: true, userEnabled: false };
+    }
+    if (clientId === "video-index-server") {
+      return { application: "video", machineEnabled: true, userEnabled: true };
+    }
+    return undefined;
   },
-  getServiceOrigin: async (key: string) => {
-    const origins: Record<string, string> = { notify: "https://event.example" };
-    if (!origins[key]) throw new Error("Unregistered fixture service");
-    return origins[key];
-  },
-  getApplicationOrigin: async (key: string) => {
-    const origins: Record<string, string> = { notify: "https://event.example" };
-    if (!origins[key]) throw new Error("Unregistered fixture application");
-    return origins[key];
-  },
+  getPlatformServiceOrigin: async () => "https://event.example",
 }));
 vi.mock("@/utils/environment", () => ({
   oauthClientBindings: undefined,
@@ -49,7 +46,7 @@ async function token(
   const now = Math.floor(Date.now() / 1000) - age;
   return new SignJWT({
     sub: "video-index-server",
-    client_id: "video-index-server",
+    azp: "video-index-server",
     scope: "video:notification:publish",
     ...claims,
   })
@@ -80,7 +77,7 @@ it("uses Better Auth signature/audience verification for a bound machine grant",
 });
 it.each([
   { sub: "user", sid: "session" },
-  { client_id: "gorth-video-streaming-platform" },
+  { azp: "gorth-video-streaming-platform" },
   { scope: "video:write" },
   { scope: "chat:notification:publish video:notification:publish" },
 ])("rejects user/public-client/wrong-scope token %o", async (claims) => {
@@ -96,9 +93,13 @@ it("rejects expired, foreign-audience and missing credentials", async () => {
   ).toBe(401);
 });
 
-it("uses the exact SSO-granted application scope with the existing client identity", async () => {
+it("denies a named client trying another application's scope", async () => {
+  expect((await response(await token({ scope: "task:notification:publish" }))).status).toBe(403);
+});
+
+it("uses the exact SSO-granted application scope for a machine-only client", async () => {
   const result = await response(
-    await token({ scope: "task:notification:publish" }),
+    await token({ azp: "commerce-machine", sub: "commerce-machine", scope: "task:notification:publish" }),
   );
   expect(result.status).toBe(200);
   expect(await result.json()).toEqual({ application: "task" });
@@ -106,7 +107,7 @@ it("uses the exact SSO-granted application scope with the existing client identi
 it.each([
   { status: "suspended" },
   { exp: Math.floor(Date.now() / 1000) + 3600 },
-  { client_id: "" },
+  { azp: "" },
 ])(
   "rejects inactive, overlong or incomplete machine grants %j",
   async (claims) => {

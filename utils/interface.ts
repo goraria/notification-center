@@ -1,4 +1,3 @@
-import type { Context } from "hono";
 import type { User as DatabaseUser } from "@/database/schema";
 import type { Application } from "@/utils/constant";
 
@@ -1843,8 +1842,6 @@ export interface CartItemOption {
   priceDelta: DecimalString
 }
 
-export type ServiceAccess = "read" | "write";
-
 export interface AuthContext {
   application: Application;
   clientId: string;
@@ -1857,9 +1854,3 @@ export interface Session {
   auth: AuthContext;
   eventApplication: Application;
 }
-
-export interface Binding {
-  Variables: Partial<Session>
-}
-
-export type Event = Context<Binding>;

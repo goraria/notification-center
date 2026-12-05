@@ -11,6 +11,7 @@ export default defineConfig({
   ),
   resolve: { alias: { "@": import.meta.dirname } },
   test: {
+    server: { deps: { inline: [/@gorth-com\/structure/] } },
     environment: "node",
     cache: false,
     fsModuleCachePath: join(

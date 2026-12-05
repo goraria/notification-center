@@ -30,23 +30,6 @@ export function normalizeEmail(email: string): string {
   return email.toLowerCase().trim();
 }
 
-export function getStringClaim(value: unknown) {
-  return typeof value === "string" && value ? value : null;
-}
-
-export function getAudienceClaim(value: unknown) {
-  if (typeof value === "string") return value;
-  if (Array.isArray(value)) {
-    return (
-      value.find(
-        (audience): audience is string => typeof audience === "string",
-      ) ?? null
-    );
-  }
-
-  return null;
-}
-
 export function normalizeOrigin(value: string | undefined | null) {
   if (!value) {
     return null;
@@ -66,20 +49,4 @@ export function splitOrigins(value: string | undefined | null) {
       .map((origin) => normalizeOrigin(origin.trim()))
       .filter((origin): origin is string => Boolean(origin)) ?? []
   );
-}
-
-/** Select only profile fields. No grant/session credential or authorization token. */
-export function formatServiceProfile(
-  profile: import("@/modules/structure/user-profile").SsoProfile,
-) {
-  const username = profile.preferred_username?.trim().toLowerCase();
-  return {
-    externalUserId: profile.sub,
-    email: profile.email,
-    name: profile.name?.trim() ?? "",
-    username: username && /^[a-z0-9._]{5,32}$/.test(username) ? username : null,
-    image: profile.picture ?? null,
-
-    lastSeenAt: new Date(),
-  };
 }

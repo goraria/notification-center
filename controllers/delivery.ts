@@ -1,5 +1,5 @@
-import type { Event } from "@/utils/interface";
-import { getQueryValues } from "@/modules/principle/request";
+import type { Event } from "@/modules/utils/interface";
+import { getQueryValues } from "@gorth-com/principle/modules/http/request";
 import { paginationSchema, uuidSchema } from "@/schemas/common";
 import {
   rawListDeliveriesManagement as listDeliveriesServices,

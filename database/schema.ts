@@ -399,3 +399,4 @@ export type NotificationUnsubscription =
 export type NotificationBatch = typeof notificationBatchesTable.$inferSelect;
 export type NotificationDeliveryAttempt =
   typeof notificationDeliveryAttemptsTable.$inferSelect;
+export { platformApplication } from "@/database/platform-application";
